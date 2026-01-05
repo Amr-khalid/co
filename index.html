@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مراجعة تنظيم الحاسب (CO Final Revision)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Cairo', sans-serif; background-color: #f3f4f6; }
+        .ltr-text { direction: ltr; text-align: left; font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+        .option-btn:hover { transform: translateY(-2px); }
+        /* Scrollbar custom */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #888; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #555; }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-2 md:p-4">
+
+    <div id="app" class="bg-white rounded-xl shadow-2xl w-full max-w-4xl overflow-hidden flex flex-col h-[90vh]">
+        
+        <!-- Welcome Screen -->
+        <div id="start-screen" class="p-8 text-center flex flex-col justify-center h-full">
+            <h1 class="text-4xl font-bold text-gray-800 mb-4">مراجعة تنظيم الحاسب</h1>
+            <h2 class="text-xl text-blue-600 font-semibold mb-6">Computer Organization Final Revision 2025</h2>
+            
+            <div class="bg-blue-50 p-6 rounded-xl mb-8 text-right mx-auto inline-block max-w-lg w-full shadow-inner">
+                <h3 class="font-bold text-lg mb-2 border-b border-blue-200 pb-2">تفاصيل الاختبار:</h3>
+                <ul class="space-y-2 text-blue-900">
+                    <li class="flex justify-between"><span>📋 عدد الأسئلة:</span> <span id="total-questions-count" class="font-bold">0</span></li></li>
+                    <li class="flex justify-between"><span>🔍 العرض:</span> <span>10 أسئلة لكل صفحة</span></li>
+                </ul>
+            </div>
+
+            <div class="space-y-4">
+                <button onclick="startQuiz('all')" class="w-full md:w-auto bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-10 rounded-full transition duration-300 shadow-lg text-lg">
+                    ابدأ الاختبار (كل الأسئلة)
+                </button>
+                <div class="flex justify-center gap-4">
+                    <button onclick="startQuiz('mcq')" class="bg-indigo-100 hover:bg-indigo-200 text-indigo-800 font-semibold py-2 px-6 rounded-lg transition">
+                        MCQ فقط
+                    </button>
+                    <button onclick="startQuiz('tf')" class="bg-green-100 hover:bg-green-200 text-green-800 font-semibold py-2 px-6 rounded-lg transition">
+                        True/False فقط
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="quiz-screen" class="hidden flex flex-col h-full">
+            <!-- Header -->
+            <div class="bg-white p-4 flex justify-between items-center border-b shadow-sm z-10">
+                <div class="text-gray-600 font-semibold text-sm md:text-base">
+                    عرض الأسئلة <span id="current-range" class="text-blue-600 font-bold">1-10</span> من <span id="total-questions-num">0</span>
+                </div>
+                <div class="flex items-center gap-4">
+                    <span class="text-green-600 font-bold bg-green-50 px-3 py-1 rounded-full" id="score-display">النتيجة: 0</span>
+                    <button onclick="exitQuiz()" class="text-red-500 hover:text-red-700 text-sm font-semibold">خروج</button>
+                </div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="w-full bg-gray-100 h-2">
+                <div id="progress-bar" class="bg-blue-600 h-2 transition-all duration-300" style="width: 0%"></div>
+            </div>
+
+            <!-- Content Area (Scrollable List) -->
+            <div class="flex-1 overflow-y-auto p-6 md:p-8 relative bg-gray-50">
+                <div id="batch-container" class="max-w-3xl mx-auto space-y-8">
+                    <!-- Questions will be inserted here -->
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="bg-white p-4 border-t shadow-lg z-10">
+                <div class="max-w-3xl mx-auto flex justify-between items-center">
+                    <div id="feedback-msg" class="text-sm font-bold flex-1 text-gray-500">
+                        * يجب الإجابة على جميع الأسئلة للانتقال
+                    </div>
+                    <button id="next-btn" onclick="nextBatch()" class="bg-gray-300 text-gray-500 font-bold py-3 px-8 rounded-lg cursor-not-allowed transition transform active:scale-95 shadow-md" disabled>
+                        المجموعة التالية ⬅️
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="result-screen" class="hidden p-8 text-center flex flex-col justify-center h-full">
+            <div class="mb-6 animate-bounce">
+                <span class="text-6xl">🏆</span>
+            </div>
+            <h2 class="text-3xl font-bold text-gray-800 mb-2">انتهى الاختبار!</h2>
+            <p class="text-gray-600 mb-8">لقد قمت بحل جميع الأسئلة.</p>
+            
+            <div class="flex justify-center gap-8 mb-8">
+                <div class="text-center">
+                    <div class="text-sm text-gray-500">الدرجة النهائية</div>
+                    <div class="text-5xl font-bold text-blue-600"><span id="final-score">0</span><span class="text-2xl text-gray-400">/</span><span id="final-total" class="text-2xl text-gray-400">0</span></div>
+                </div>
+                <div class="text-center">
+                    <div class="text-sm text-gray-500">النسبة المئوية</div>
+                    <div class="text-5xl font-bold text-indigo-600" id="final-percent">0%</div>
+                </div>
+            </div>
+
+            <div class="flex justify-center gap-4">
+                <button onclick="location.reload()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-full transition shadow-lg">
+                    القائمة الرئيسية
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- DATA SECTION ---
+        const fullQuestionBank = [
+            // --- Part One: MCQ ---
+            { q: "Which is a not arithmetic micro operation?", o: ["Complement", "Increment", "Add", "Subtract"], a: 0, type: "MCQ" },
+            { q: "Which of the following shift operation is known as rotate operation?", o: ["Circular shift", "Logical shift", "Arithmetic Shift", "None"], a: 0, type: "MCQ" },
+            { q: "The computer can execute the program only when they are represented in?", o: ["Binary", "Assembly", "High-level", "Fortran"], a: 0, type: "MCQ" },
+            { q: "Who translates symbolic instruction into one binary coded instruction?", o: ["Compiler", "Interpreter", "Assembler", "Translator"], a: 2, type: "MCQ" },
+            { q: "The program that translates a high-level language program to binary is called as", o: ["Compiler", "Interpreter", "Assembler", "Translator"], a: 0, type: "MCQ" },
+            { q: "Which of the following instruction cannot be in octal program?", o: ["2008", "1010", "0653", "0053"], a: 0, type: "MCQ" },
+            { q: "Complete description of the circuit to be designed is given in", o: ["Configuration", "Architecture", "Library", "Entity"], a: 1, type: "MCQ" },
+            { q: "Which is data manipulation types are:", o: ["Arithmetic instruction", "Shift instruction", "Logical and bit manipulation instructions", "All of these"], a: 3, type: "MCQ" },
+            { q: "Computer use addressing mode techniques for", o: ["Giving programming versatility", "To reduce no. of bits in instruction", "Specifying rules for modifying address", "All the above"], a: 3, type: "MCQ" },
+            { q: "System Bus consists of", o: ["Data Bus", "Address Bus", "Control Bus", "All of the above"], a: 3, type: "MCQ" },
+            { q: "If a register containing data (11001100) Binary is subjected to arithmetic shift left (ashl), result is:", o: ["11001100", "1101100", "10011001", "10011000"], a: 3, type: "MCQ" },
+            { q: "Which is a type of microprocessor that is designed with limited number of instructions:", o: ["CPU", "RISC", "ALU", "MUX"], a: 1, type: "MCQ" },
+            { q: "One way of constructing a common Bus System is with", o: ["Multiplexers", "Demultiplexer", "Encoder", "None"], a: 0, type: "MCQ" },
+            { q: "Arithmetic Micro-operations includes", o: ["Binary Adder", "Binary Adder Subtractor", "Binary Incrementer", "All of the above"], a: 3, type: "MCQ" },
+            { q: "Content of 4-bit register 1101 shifted 2 times to right with serial input 1011101. Content after each shift?", o: ["1110, 0111", "0001, 1000", "1101, 1011", "1001, 1001"], a: 0, type: "MCQ" },
+            { q: "Initial 10011010. Apply Arithmetic Shift Right then Circular Shift Left. Final content?", o: ["10011010", "11100110", "10011011", "No change"], a: 2, type: "MCQ" },
+            { q: "____ holds the address for the memory and ____ is important registers.", o: ["PC, MAR", "MAR, PC", "IR, R1", "PC, R1"], a: 1, type: "MCQ" },
+            { q: "Arithmetic Shift Left of (11110010) =", o: ["11100100", "10100100", "00100100", "01100100"], a: 0, type: "MCQ" },
+            { q: "Circular shift left of (11110010) =", o: ["11100101", "10100100", "00100100", "01100100"], a: 0, type: "MCQ" },
+            { q: "Logical shift left of (11110010) =", o: ["11100100", "10100100", "00100100", "01100100"], a: 0, type: "MCQ" },
+            { q: "14-bit floating point, excess-16 bias. (15.75) decimal in binary?", o: ["01010011111100", "01100011111100", "11100011111100", "10100011111100"], a: 0, type: "MCQ" },
+            { q: "Decimal equivalent of 01010010111000 (14-bit FP, excess-16)?", o: ["11.5", "15.11", "11.15", "-11.5"], a: 0, type: "MCQ" },
+            { q: "Which register is used to hold address of next instruction?", o: ["IR", "DR", "AR", "PC"], a: 3, type: "MCQ" },
+            { q: "Which register does not have 16 number bits?", o: ["PC", "IR", "TR", "DR"], a: 2, type: "MCQ" },
+            { q: "Which register has only 8 numbers of bits?", o: ["TR", "DR", "INPR", "AR"], a: 2, type: "MCQ" },
+            { q: "Bit 'E' stands for what?", o: ["Extra bit", "Extra AC", "Extended AC", "Enable"], a: 2, type: "MCQ" },
+            { q: "Which memory is programmed to initiate micro-operations in microprogrammed control?", o: ["RAM", "Cache", "Control Memory", "Virtual Memory"], a: 2, type: "MCQ" },
+            { q: "Which part of instruction cycle is not executed in direct addressing mode?", o: ["Fetch", "Read effective address", "Decode", "Above all"], a: 1, type: "MCQ" },
+            { q: "In T0 timing cycle, value of PC is transferred to which register?", o: ["IR", "AC", "AR", "DR"], a: 2, type: "MCQ" },
+            { q: "After reading instruction from memory, it is placed in which register?", o: ["DR", "AR", "AC", "IR"], a: 3, type: "MCQ" },
+            { q: "Which register is incremented by 1 to prepare for the address of next instruction?", o: ["IR", "PC", "AR", "AC"], a: 1, type: "MCQ" },
+            { q: "What is full-form of MRI?", o: ["Memory Referenced Instruction", "Memory Read Instruction", "Mask Rest Interrupt", "Mask Read Interrupt"], a: 0, type: "MCQ" },
+            { q: "Which register is used to perform arithmetic & logical operation with data stored in AC?", o: ["AR", "AC", "IR", "DR"], a: 3, type: "MCQ" },
+            { q: "Which instruction performs the function usually referred to as a subroutine call?", o: ["STA", "BNA", "BSA", "BUN"], a: 2, type: "MCQ" },
+            { q: "In interrupt cycle, generally the return value should be stored in which location?", o: ["PC+1", "0", "1", "PC"], a: 1, type: "MCQ" },
+            { q: "A source program usually in which language?", o: ["Machine-level", "Assembly", "Natural", "High-level"], a: 1, type: "MCQ" },
+            { q: "The method generally used in computer for subtraction is?", o: ["1's complement", "9's complement", "2's complement", "None"], a: 2, type: "MCQ" },
+            { q: "In floating-point representation, the part designates the position of the decimal point?", o: ["Exponent", "Mantissa", "Normalized", "Float"], a: 0, type: "MCQ" },
+            { q: "How many selection lines in common bus for 8 registers?", o: ["8", "3", "16", "4"], a: 1, type: "MCQ" },
+            { q: "How many multiplexers required in common bus for 8 registers of 16 bits each?", o: ["8", "3", "16", "4"], a: 2, type: "MCQ" },
+            { q: "Assembly language:", o: ["Uses alphabetic codes", "Easiest to write", "No translation needed", "None"], a: 0, type: "MCQ" },
+            { q: "Addressing mode which uses PC instead of general purpose register:", o: ["Indexed", "Relative", "Direct", "both a and c"], a: 1, type: "MCQ" },
+            { q: "How many different addresses required by memory that contains 16K words?", o: ["16,380", "16,382", "16,384", "16,386"], a: 2, type: "MCQ" },
+            { q: "____ converts programs written in assembly into machine instructions.", o: ["Compiler", "Interpreter", "Assembler", "Converter"], a: 2, type: "MCQ" },
+            { q: "In which addressing mode the operand is given explicitly in the instruction?", o: ["Absolute", "Immediate", "Indirect", "Direct"], a: 1, type: "MCQ" },
+            { q: "Types of Operands:", o: ["Addresses", "Numbers", "Characters", "All of the Above"], a: 3, type: "MCQ" },
+            { q: "Status bit is also called:", o: ["Binary bit", "Flag bit", "Signed bit", "Unsigned bit"], a: 1, type: "MCQ" },
+            { q: "____ is concerned with the structure and behavior of the Computers as seen by the user.", o: ["Computer Implementation", "Computer Architecture", "Computer Organization", "None"], a: 1, type: "MCQ" },
+            { q: "____ is concerned with the connection of the hardware components.", o: ["Computer Implementation", "Computer Architecture", "Computer Organization", "IOP"], a: 2, type: "MCQ" },
+            { q: "Floating point representation is used to store:", o: ["Boolean", "Whole numbers", "Real integers", "Integers"], a: 2, type: "MCQ" },
+            { q: "Assembler works to convert assembly to machine language:", o: ["Before execution", "After execution", "In between", "All"], a: 0, type: "MCQ" },
+            { q: "In computers, subtraction is generally carried out by:", o: ["9's comp", "10's comp", "1's comp", "2's comp"], a: 3, type: "MCQ" },
+            { q: "Group of bits that tell computer to perform specific operation:", o: ["Instruction code", "Micro-operation", "Accumulator", "Register"], a: 0, type: "MCQ" },
+            { q: "Simplest addressing mode where operand is fetched from memory:", o: ["Immediate", "Direct", "Register", "None"], a: 1, type: "MCQ" },
+            { q: "Pseudo instructions are:", o: ["Machine instructions", "Logical instructions", "Micro instructions", "Instructions to assembler"], a: 3, type: "MCQ" },
+            { q: "Micro operation is elementary operation performed with data stored in:", o: ["Registers", "Flip Flop", "Demultiplexer", "Memory"], a: 0, type: "MCQ" },
+            { q: "It contains an address of an instruction to be fetched:", o: ["PC", "IR", "MAR", "MBR"], a: 0, type: "MCQ" },
+            { q: "(-27)10 represented in signed magnitude and 1's complement:", o: ["111011 & 100100", "100100 & 111011", "011011 & 100100", "100100 & 011011"], a: 0, type: "MCQ" },
+            { q: "Address symbol table is generated by:", o: ["Memory software", "Assembler", "Match logic", "OS"], a: 1, type: "MCQ" },
+            { q: "In Zero-address instruction method operands are stored in:", o: ["Registers", "Accumulators", "Push down stack", "Cache"], a: 2, type: "MCQ" },
+            { q: "Addressing mode making use of in-direction pointers:", o: ["Indirect", "Index", "Relative", "Offset"], a: 0, type: "MCQ" },
+            { q: "Method of decomposing sequential process into sub operations:", o: ["Pipeline", "CISC", "RISC", "Database"], a: 0, type: "MCQ" },
+            { q: "Used to speed-up processing:", o: ["Pipeline", "Vector processing", "Both", "None"], a: 2, type: "MCQ" },
+            { q: "MRI indicates:", o: ["Memory Ref Info", "Memory Reference Instruction", "Memory Registers Inst", "Memory Register info"], a: 1, type: "MCQ" },
+            { q: "A stack is:", o: ["8-bit register", "16-bit register", "Memory locations for temp storage", "16-bit address"], a: 2, type: "MCQ" },
+            { q: "A stack pointer is:", o: ["Register indicating top of stack", "Register for arithmetic", "First memory location", "Flag register"], a: 0, type: "MCQ" },
+            { q: "Interrupts initiated by an instruction are:", o: ["internal", "external", "hardware", "software"], a: 3, type: "MCQ" },
+            { q: "Gray code equivalent of (1000)2:", o: ["1111", "1100", "1000", "None"], a: 1, type: "MCQ" },
+            { q: "When sum occupies n+1 digits this is a condition of:", o: ["Over Flow", "Below Flow", "No Flow", "None"], a: 0, type: "MCQ" },
+            { q: "____ specifies the operation to be performed:", o: ["Operation", "Opcode", "Operation and Opcode", "None"], a: 1, type: "MCQ" },
+            { q: "Arithmetic shift left operation:", o: ["Same as logical left", "Sign bit remains", "Needs hardware for sign", "Not applicable"], a: 0, type: "MCQ" },
+            { q: "True for typical RISC architecture?", o: ["Micro programmed", "Multiple clock", "Few registers", "Optimizing instruction"], a: 3, type: "MCQ" },
+            { q: "Control and status Registers:", o: ["PC", "IR", "MAR", "All of the Above"], a: 3, type: "MCQ" },
+            { q: "Processing required for a single instruction is called:", o: ["Instruction Cycle", "Life Cycle", "Process Cycle", "None"], a: 0, type: "MCQ" },
+            { q: "____ is responsible for moving data to memory or I/O modules.", o: ["ALU", "Control Unit", "CPU", "Registers"], a: 2, type: "MCQ" },
+            { q: "Performance of Memory can be measured by:", o: ["Access Time", "Cycle Time", "Transfer Rate", "All of the above"], a: 3, type: "MCQ" },
+            { q: "Integer Representation:", o: ["Signed-Magnitude", "Signed-1's comp", "Signed-2's comp", "All the above"], a: 3, type: "MCQ" },
+            { q: "Instruction cycle consists of:", o: ["Fetch & execution", "Execution and Branch", "Branch & Fetch", "None"], a: 0, type: "MCQ" },
+            { q: "RAM not suitable for permanent storage because:", o: ["too slow", "unreliable", "volatile", "too bulky"], a: 2, type: "MCQ" },
+            { q: "Register keeps tracks of instructions stored in memory:", o: ["AR", "XR", "PC", "AC"], a: 2, type: "MCQ" },
+            { q: "Instruction 'ORG 0' is a:", o: ["Machine Instruction", "Pseudo instruction", "High level", "Memory"], a: 1, type: "MCQ" },
+            { q: "Translation from symbolic to Binary is done in:", o: ["Two passes", "Directly", "Three passes", "Four passes"], a: 0, type: "MCQ" },
+            { q: "Content of Stack Pointer (SP)?", o: ["Address of current", "Address of next", "Address of top element", "Size"], a: 2, type: "MCQ" },
+            { q: "Which are not a machine instruction?", o: ["MOV", "ORG", "END", "B & C"], a: 3, type: "MCQ" },
+            { q: "Which field of assembly cannot be empty?", o: ["Instruction", "Label", "Comment", "All"], a: 0, type: "MCQ" },
+            { q: "Which pass generates address symbol table?", o: ["First", "Second", "Third", "Fourth"], a: 0, type: "MCQ" },
+            { q: "Table generated during first pass?", o: ["Pseudo table", "MRI table", "Non-MRI table", "Address symbol table"], a: 3, type: "MCQ" },
+            { q: "How many letters of symbol assigned to instruction?", o: ["2", "3", "4", "1"], a: 1, type: "MCQ" },
+            { q: "Memory reference instructions address part bits?", o: ["10", "11", "12", "13"], a: 2, type: "MCQ" },
+            { q: "Indirect address instruction, first hex digit ranges?", o: ["0-E", "0-6", "8-F", "8-E"], a: 3, type: "MCQ" },
+            { q: "If some address contains DEC -23, hex stores?", o: ["0023", "FFE9", "0017", "FF23"], a: 1, type: "MCQ" },
+            { q: "With help of which we can shift memory location?", o: ["END", "SFT", "ORG", "LDA"], a: 2, type: "MCQ" },
+            { q: "Symbolic address in label field terminated by?", o: ["Full-stop", "Comma", "Semicolon", "Colon"], a: 1, type: "MCQ" },
+            { q: "Which is not pseudo-instruction?", o: ["HLT", "ORG", "END", "DEC"], a: 0, type: "MCQ" },
+            { q: "Symbol placed at end of program?", o: ["HLT", "STP", "END", "TER"], a: 2, type: "MCQ" },
+            { q: "Comment preceded by?", o: ["Colon", "Comma", "Semicolon", "Slash"], a: 3, type: "MCQ" },
+            { q: "Subtraction program DEC 83 & DEC -23 result?", o: ["60", "106", "A6", "None"], a: 2, type: "MCQ" },
+            { q: "Basic computer, high-order bit of 8-bit code is always?", o: ["0", "1", "X", "Depends"], a: 0, type: "MCQ" },
+            { q: "How many times input is scanned by assembler?", o: ["1", "3", "2", "4"], a: 2, type: "MCQ" },
+            { q: "Full-form of LC?", o: ["Least Common", "Location Counter", "Load Counter", "List Counter"], a: 1, type: "MCQ" },
+            { q: "Which pseudo-instruction should not have label?", o: ["DEC", "HEX", "HLT", "END"], a: 3, type: "MCQ" },
+            { q: "If line has no label, which symbol next checked?", o: ["END", "DEC", "ORG", "HEX"], a: 2, type: "MCQ" },
+            { q: "Instructions first checked in second pass?", o: ["Pseudo", "MRI", "Non-MRI", "Any"], a: 0, type: "MCQ" },
+            { q: "Symbol found in MRI table, assembler extracts 3-bit code inserts in bits?", o: ["2-4", "12-14", "1-3", "13-15"], a: 1, type: "MCQ" },
+            { q: "Symbol detected as error by second pass?", o: ["DEC", "HLT", "SRT", "SNA"], a: 2, type: "MCQ" },
+            { q: "Instruction written before CIR or CIL to perform logical shift?", o: ["CLE", "CLA", "SNA", "SZE"], a: 0, type: "MCQ" },
+            { q: "In loop structure, instruction to check counter 0?", o: ["SZE", "SZA", "INP", "ISZ"], a: 3, type: "MCQ" },
+            { q: "Which logic gate used to design 4-bit adder-subtractor?", o: ["OR", "XOR", "XNOR", "NAND"], a: 1, type: "MCQ" },
+
+            // --- Part Two: True/False ---
+            { q: "Arithmetic operations with fixed point take longer than floating point.", o: ["True", "False"], a: 1, type: "TF" },
+            { q: "An arithmetic shift left multiplies a signed binary number by 2.", o: ["True", "False"], a: 0, type: "TF" },
+            { q: "A microprogram is a set of micro-operations.", o: ["True", "False"], a: 0, type: "TF" },
+            { q: "Accumulator is a decoder.", o: ["True", "False"], a: 1, type: "TF" },
+            { q: "Control unit is a part of ALU.", o: ["True", "False"], a: 1, type: "TF" },
+            { q: "ALU is where actual executions take place.", o: ["True", "False"], a: 0, type: "TF" },
+            { q: "Micro-program consists of set of microinstructions (0s and 1s).", o: ["True", "False"], a: 0, type: "TF" },
+            { q: "IR Register contains address of next instruction.", o: ["True", "False"], a: 1, type: "TF" },
+            { q: "IEEE stands for Institute of Electrical and electronics engineers.", o: ["True", "False"], a: 0, type: "TF" },
+            { q: "Language made up of binary coded instructions is machine language.", o: ["True", "False"], a: 0, type: "TF" },
+            { q: "Register transfer and Logic Micro operations perform bit manipulation.", o: ["True", "False"], a: 0, type: "TF" },
+            { q: "Floating point representation is used to store real integers.", o: ["True", "False"], a: 0, type: "TF" },
+            { q: "Micro operation is elementary operation with data stored in flip flops.", o: ["True", "False"], a: 1, type: "TF" },
+            { q: "Flip-flop is binary cell capable of storing byte.", o: ["True", "False"], a: 1, type: "TF" },
+            { q: "Flip-flop can be converted into T-Flip Flop using XOR.", o: ["True", "False"], a: 0, type: "TF" },
+            { q: "Operation executed on data stored in registers is called byte-operation.", o: ["True", "False"], a: 1, type: "TF" },
+            { q: "Communication between components takes place via address and data bus.", o: ["True", "False"], a: 0, type: "TF" },
+            { q: "Demultiplexer sends data from single source to multiple destinations.", o: ["True", "False"], a: 0, type: "TF" },
+            { q: "Symbolic notation for micro-operation is called symbol transfer.", o: ["True", "False"], a: 1, type: "TF" },
+            { q: "If registers share common clock, transfer is synchronous.", o: ["True", "False"], a: 0, type: "TF" },
+
+            // --- Part Three: Mixed ---
+            { q: "IEN flipflop is reset when it is allowed to interrupt.", o: ["True", "False"], a: 1, type: "TF" },
+            { q: "R flipflop is set when output/input operation required.", o: ["True", "False"], a: 0, type: "TF" },
+            { q: "Interrupt technique enables computer to work fast than Program controlled.", o: ["True", "False"], a: 0, type: "TF" },
+            { q: "Hardwired control unit is more flexible than microprogrammed.", o: ["True", "False"], a: 1, type: "TF" },
+            { q: "PC Register contains address of current instruction.", o: ["True", "False"], a: 1, type: "TF" },
+            { q: "Operation decoder of Control Unit generates timing pulses.", o: ["True", "False"], a: 1, type: "TF" },
+            { q: "Microprocessors of same family different generations have same organization.", o: ["True", "False"], a: 1, type: "TF" },
+            { q: "Microprocessors of same family different generations have same architecture but different organization.", o: ["True", "False"], a: 0, type: "TF" },
+            { q: "INPR register has 8 bits while AR has 16 bits in basic computer.", o: ["True", "False"], a: 1, type: "TF" },
+            { q: "OUTR register has 8 bits while AR has 12 bits.", o: ["True", "False"], a: 0, type: "TF" },
+            { q: "Arithmetic instruction are used to perform operation on:", o: ["Numerical data", "Non-numerical data", "Both", "None"], a: 0, type: "MCQ" },
+            { q: "Application of vector processing:", o: ["Weather forecasting", "AI", "Experts system", "All of the above"], a: 3, type: "MCQ" },
+            { q: "Computers use addressing mode for:", o: ["Versatility", "Reduce bits", "Specifying rules", "All the above"], a: 3, type: "MCQ" },
+            { q: "Operation executed on data stored in registers called:", o: ["Macro-operation", "Micro-operation", "Bit-operation", "Byte-operation"], a: 1, type: "MCQ" },
+            { q: "Interface for transferring binary info between internal/external:", o: ["I/O interface", "Input", "Output", "I/O bus"], a: 0, type: "MCQ" },
+            { q: "Register dedicated for input data operations is:", o: ["IR", "OUTR", "DR", "INPR"], a: 3, type: "MCQ" },
+            { q: "Register dedicated for output data operations is:", o: ["IR", "OUTR", "DR", "INPR"], a: 1, type: "MCQ" },
+            { q: "If IR=1001... (I=1, Op=001 => ADD), it is:", o: ["Direct memory ref", "I/O", "Register ref", "Indirect memory ref"], a: 3, type: "MCQ" },
+            { q: "If IR=0111... (I=0, Op=111 => Register/IO. If I=0 => Register), it is:", o: ["Direct memory ref", "Register ref", "I/O", "Indirect"], a: 1, type: "MCQ" }
+        ];
+
+        // State variables
+        const BATCH_SIZE = 10;
+        let quizData = [];
+        let currentBatchIndex = 0;
+        let score = 0;
+        let answeredInCurrentBatch = new Set();
+        let totalQuestions = 0;
+
+        // DOM Elements
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        
+        const nextBtn = document.getElementById('next-btn');
+        const batchContainer = document.getElementById('batch-container');
+        const currentRangeEl = document.getElementById('current-range');
+        const totalQNum = document.getElementById('total-questions-num');
+        const scoreDisplay = document.getElementById('score-display');
+        const progressBar = document.getElementById('progress-bar');
+        const feedbackMsg = document.getElementById('feedback-msg');
+
+        // Init
+        document.getElementById('total-questions-count').innerText = fullQuestionBank.length;
+
+        function startQuiz(mode) {
+            // Filter questions based on mode
+            if (mode === 'mcq') {
+                quizData = fullQuestionBank.filter(q => q.type === 'MCQ');
+            } else if (mode === 'tf') {
+                quizData = fullQuestionBank.filter(q => q.type === 'TF');
+            } else {
+                quizData = [...fullQuestionBank];
+            }
+
+            if(quizData.length === 0) {
+                alert("لا توجد أسئلة في هذا القسم.");
+                return;
+            }
+
+            totalQuestions = quizData.length;
+            startScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+            
+            // Reset State
+            currentBatchIndex = 0;
+            score = 0;
+            updateScoreUI();
+            loadBatch();
+        }
+
+        function loadBatch() {
+            // Calculate indices
+            const start = currentBatchIndex * BATCH_SIZE;
+            const end = Math.min(start + BATCH_SIZE, totalQuestions);
+            
+            // Reset Batch State
+            answeredInCurrentBatch.clear();
+            nextBtn.disabled = true;
+            nextBtn.classList.add('cursor-not-allowed', 'bg-gray-300', 'text-gray-500');
+            nextBtn.classList.remove('bg-blue-600', 'text-white', 'hover:bg-blue-700', 'transform', 'active:scale-95');
+            nextBtn.innerText = (end >= totalQuestions) ? "النتيجة النهائية 🏁" : "المجموعة التالية ⬅️";
+            
+            // Update UI Counters
+            currentRangeEl.innerText = `${start + 1}-${end}`;
+            totalQNum.innerText = totalQuestions;
+            
+            // Progress Bar (Approximate based on completed questions)
+            const progress = (start / totalQuestions) * 100;
+            progressBar.style.width = `${progress}%`;
+
+            // Clear Container
+            batchContainer.innerHTML = '';
+            
+            // Generate Questions
+            for(let i = start; i < end; i++) {
+                const q = quizData[i];
+                const card = document.createElement('div');
+                card.className = "bg-white p-6 rounded-xl shadow-sm border border-gray-100 transition hover:shadow-md";
+                
+                // Card Header
+                const tagColor = q.type === 'TF' ? 'green' : 'blue';
+                const tagText = q.type === 'TF' ? 'صواب / خطأ' : 'اختيار من متعدد';
+                
+                let html = `
+                    <div class="mb-4">
+                        <span class="inline-block bg-${tagColor}-100 text-${tagColor}-800 rounded-full px-3 py-1 text-xs font-bold mb-2">
+                            ${tagText} - سؤال ${i + 1}
+                        </span>
+                        <h3 class="text-xl font-bold text-gray-800 ltr-text leading-relaxed">${q.q}</h3>
+                    </div>
+                    <div class="space-y-3 ltr-text" id="opts-${i}">
+                `;
+
+                // Options
+                html += `</div>
+                    <div id="fb-${i}" class="mt-3 text-sm font-bold hidden p-2 rounded"></div>
+                `;
+                
+                card.innerHTML = html;
+                batchContainer.appendChild(card);
+
+                const optsDiv = document.getElementById(`opts-${i}`);
+                q.o.forEach((opt, optIndex) => {
+                    const btn = document.createElement('button');
+                    btn.className = "w-full text-left p-3 rounded-lg border-2 border-gray-100 hover:border-blue-300 hover:bg-blue-50 transition duration-200 font-medium text-gray-700 flex items-center group mb-2";
+                    btn.setAttribute('data-q-idx', i); // To track which question
+                    
+                    const circle = document.createElement('span');
+                    circle.className = "w-6 h-6 rounded-full border-2 border-gray-300 flex items-center justify-center mr-3 text-xs font-bold text-gray-400 group-hover:border-blue-400 group-hover:text-blue-500 transition";
+                    circle.innerText = String.fromCharCode(65 + optIndex);
+                    
+                    const text = document.createElement('span');
+                    text.innerText = opt;
+
+                    btn.appendChild(circle);
+                    btn.appendChild(text);
+
+                    btn.onclick = () => checkBatchAnswer(i, optIndex, btn, q.a, optsDiv);
+                    optsDiv.appendChild(btn);
+                });
+            }
+            
+            // Scroll to top
+            document.querySelector('.overflow-y-auto').scrollTop = 0;
+        }
+
+        function checkBatchAnswer(qIdx, selectedIndex, btn, correctIndex, optsDiv) {
+            // Prevent changing answer
+            if (answeredInCurrentBatch.has(qIdx)) return;
+            
+            answeredInCurrentBatch.add(qIdx);
+            const feedbackEl = document.getElementById(`fb-${qIdx}`);
+            const buttons = optsDiv.querySelectorAll('button');
+
+            // Disable all buttons for this question
+            buttons.forEach(b => {
+                b.disabled = true;
+                b.classList.remove('hover:border-blue-300', 'hover:bg-blue-50', 'group');
+                b.classList.add('cursor-default', 'opacity-75');
+            });
+
+            // Logic
+            if (selectedIndex === correctIndex) {
+                score++;
+                // Correct Style
+                btn.classList.remove('border-gray-100', 'opacity-75');
+                btn.classList.add('bg-green-100', 'border-green-500', 'text-green-900', 'opacity-100');
+                btn.querySelector('span').classList.add('border-green-500', 'text-green-700', 'bg-green-200');
+                
+                feedbackEl.innerHTML = '✅ إجابة صحيحة';
+                feedbackEl.className = "mt-3 text-sm font-bold p-2 rounded bg-green-50 text-green-700 block";
+            } else {
+                // Wrong Style
+                btn.classList.remove('border-gray-100', 'opacity-75');
+                btn.classList.add('bg-red-100', 'border-red-500', 'text-red-900', 'opacity-100');
+                btn.querySelector('span').classList.add('border-red-500', 'text-red-700', 'bg-red-200');
+                
+                // Highlight Correct
+                const correctBtn = buttons[correctIndex];
+                correctBtn.classList.remove('border-gray-100', 'opacity-75');
+                correctBtn.classList.add('bg-green-50', 'border-green-500', 'text-green-900', 'opacity-100', 'ring-1', 'ring-green-500');
+                
+                feedbackEl.innerHTML = '❌ إجابة خاطئة';
+                feedbackEl.className = "mt-3 text-sm font-bold p-2 rounded bg-red-50 text-red-700 block";
+            }
+
+            updateScoreUI();
+            checkBatchCompletion();
+        }
+
+        function checkBatchCompletion() {
+            const start = currentBatchIndex * BATCH_SIZE;
+            const end = Math.min(start + BATCH_SIZE, totalQuestions);
+            const countOnPage = end - start;
+
+            if (answeredInCurrentBatch.size === countOnPage) {
+                nextBtn.disabled = false;
+                nextBtn.classList.remove('cursor-not-allowed', 'bg-gray-300', 'text-gray-500');
+                nextBtn.classList.add('bg-blue-600', 'text-white', 'hover:bg-blue-700', 'cursor-pointer', 'transform', 'active:scale-95', 'shadow-md');
+            }
+        }
+
+        function nextBatch() {
+            currentBatchIndex++;
+            const start = currentBatchIndex * BATCH_SIZE;
+            
+            if (start < totalQuestions) {
+                loadBatch();
+            } else {
+                showResults();
+            }
+        }
+
+        function updateScoreUI() {
+            scoreDisplay.innerText = `النتيجة: ${score}`;
+        }
+
+        function showResults() {
+            quizScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            
+            document.getElementById('final-score').innerText = score;
+            document.getElementById('final-total').innerText = totalQuestions;
+            
+            const percent = Math.round((score / totalQuestions) * 100);
+            document.getElementById('final-percent').innerText = `${percent}%`;
+        }
+
+        function exitQuiz() {
+            if(confirm('هل أنت متأكد من الخروج؟ سيتم فقدان تقدمك الحالي.')) {
+                location.reload();
+            }
+        }
+    </script>
+</body>
+</html>
